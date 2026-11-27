@@ -515,7 +515,7 @@ public class GoalsController {
 
             return null;
         }
-
+    }
     // Opens the dialog used to add progress to a goal.
     private void openLogProgressDialog(Goal goal) {
 

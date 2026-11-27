@@ -246,14 +246,8 @@ public class GoalDialogController {
 
         stage.close();
     }
-
-    public Goal getResultGoal() {
+        public Goal getResultGoal() {
         return resultGoal;
     }
 }
 
-    // Returns null when the user cancelled.
-    public Double getResultAmount() {
-        return resultAmount;
-    }
-}
