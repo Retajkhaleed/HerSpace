@@ -45,6 +45,11 @@ public class WorkoutsController {
     private static final ObservableList<Workout> workouts =
             FXCollections.observableArrayList();
 
+    // Gives the Dashboard read access to the workouts list
+    public static ObservableList<Workout> getWorkouts() {
+        return workouts;
+    }
+
     // Initialize the workout table
     @FXML
     public void initialize() {

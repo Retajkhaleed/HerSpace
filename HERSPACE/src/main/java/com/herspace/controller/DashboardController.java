@@ -2,13 +2,14 @@ package com.herspace.controller;
 
 import com.herspace.model.DailyRecord;
 import com.herspace.model.DashboardData;
-import com.herspace.model.PlannedWorkout;
+import com.herspace.model.Goal;
+import com.herspace.model.GoalStore;
+import com.herspace.model.Workout;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javafx.beans.binding.Bindings;
-import javafx.beans.binding.DoubleBinding;
 import javafx.beans.binding.IntegerBinding;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -32,9 +33,10 @@ import javafx.stage.Stage;
  * Controller of the Dashboard page (Dashboard.fxml).
  *
  * Shows today's statistics, today's workout, goal progress,
- * quick actions and a daily tip. All numbers come from the
- * model (DashboardData) and are connected to the labels with
- * bindings, so the page updates by itself when data changes.
+ * quick actions and a daily tip. The numbers come from the
+ * Workouts, Nutrition and Goals pages (through DashboardData)
+ * and are connected to the labels with bindings, so the page
+ * updates by itself when data changes.
  */
 public class DashboardController {
 
@@ -86,6 +88,7 @@ public class DashboardController {
     // Called automatically after Dashboard.fxml is loaded
     @FXML
     private void initialize() {
+        loadData();
         showDate();
         bindStatistics();
         bindTodayWorkout();
@@ -99,6 +102,13 @@ public class DashboardController {
     // ================================================================
     //  Setup
     // ================================================================
+
+    // Reads the latest data of the Workouts, Nutrition and Goals pages
+    private void loadData() {
+        data.refresh(WorkoutsController.getWorkouts(),
+                     NutritionController.getMeals(),
+                     GoalStore.getInstance().getGoals());
+    }
 
     private void showDate() {
         DateTimeFormatter formatter =
@@ -120,7 +130,7 @@ public class DashboardController {
             Bindings.convert(weeklyWorkoutsBinding()));
 
         goalPercentLabel.textProperty().bind(
-            Bindings.format(NUMBERS_LOCALE, "%.0f%%", goalProgressBinding().multiply(100)));
+            Bindings.format(NUMBERS_LOCALE, "%.0f%%", data.goalProgressProperty().multiply(100)));
 
         // Weekly summary line under the page title (uses streams + Collectors)
         weeklySummaryLabel.textProperty().bind(
@@ -130,28 +140,50 @@ public class DashboardController {
                 data.getToday().caloriesProperty()));
     }
 
+    // Today's workout comes from the Workouts page
     private void bindTodayWorkout() {
-        PlannedWorkout workout = data.getTodayWorkout();
+        workoutNameLabel.textProperty().bind(Bindings.createStringBinding(() -> {
+            Workout workout = data.todayWorkoutProperty().get();
+            return workout == null ? "No workout for today" : workout.getName();
+        }, data.todayWorkoutProperty()));
 
-        workoutNameLabel.setText(workout.getName());
-        workoutDurationLabel.setText(workout.getDurationMinutes() + " minutes");
+        workoutDurationLabel.textProperty().bind(Bindings.createStringBinding(() -> {
+            Workout workout = data.todayWorkoutProperty().get();
+            return workout == null
+                    ? "Add one from the Workouts page"
+                    : workout.getType() + "  |  " + workout.getDuration() + " minutes";
+        }, data.todayWorkoutProperty()));
 
-        // Button text and state follow the "completed" property
+        // Button: "Add" when nothing is planned, "Completed" when done
         startButton.textProperty().bind(
-            Bindings.when(workout.completedProperty())
-                    .then("Completed")
-                    .otherwise("Start"));
+            Bindings.when(data.todayWorkoutProperty().isNull())
+                    .then("Add")
+                    .otherwise(Bindings.when(data.todayWorkoutDoneProperty())
+                                       .then("Completed")
+                                       .otherwise("Start")));
 
-        startButton.disableProperty().bind(workout.completedProperty());
+        startButton.disableProperty().bind(data.todayWorkoutDoneProperty());
+
+        // Keep the full button text visible
+        startButton.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
     }
 
+    // The active goal comes from the Goals page
     private void bindGoal() {
-        goalTitleLabel.setText(data.getGoalTitle());
+        goalTitleLabel.textProperty().bind(Bindings.createStringBinding(() -> {
+            Goal goal = data.activeGoalProperty().get();
+            return goal == null ? "No active goal, add one in Goals" : goal.getTitle();
+        }, data.activeGoalProperty()));
 
-        goalCountLabel.textProperty().bind(
-            Bindings.format(NUMBERS_LOCALE, "%d / %d", weeklyWorkoutsBinding(), data.getGoalTarget()));
+        goalCountLabel.textProperty().bind(Bindings.createStringBinding(() -> {
+            Goal goal = data.activeGoalProperty().get();
+            return goal == null ? "" : String.format(NUMBERS_LOCALE, "%s / %s %s",
+                    formatNumber(goal.getCurrent()),
+                    formatNumber(goal.getTarget()),
+                    goal.getUnit());
+        }, data.activeGoalProperty(), data.goalProgressProperty()));
 
-        goalProgressBar.progressProperty().bind(goalProgressBinding());
+        goalProgressBar.progressProperty().bind(data.goalProgressProperty());
     }
 
     private void setupQuickActions() {
@@ -210,8 +242,17 @@ public class DashboardController {
 
     @FXML
     private void handleStartWorkout() {
+        Workout workout = data.todayWorkoutProperty().get();
+
+        // Nothing planned today: open the Workouts page to add one
+        if (workout == null) {
+            handleBrowseWorkouts();
+            return;
+        }
+
         data.completeTodayWorkout();
-        showStatus("Great job! \"" + data.getTodayWorkout().getName()
+        loadData();
+        showStatus("Great job! \"" + workout.getName()
                    + "\" is marked as completed.", true);
     }
 
@@ -298,9 +339,11 @@ public class DashboardController {
                 data.getToday().workoutsCompletedProperty());
     }
 
-    private DoubleBinding goalProgressBinding() {
-        return Bindings.createDoubleBinding(data::getGoalProgress,
-                data.getToday().workoutsCompletedProperty());
+    // Shows 10 instead of 10.0, and 2.5 stays 2.5
+    private String formatNumber(double value) {
+        return value == Math.floor(value)
+                ? String.format(NUMBERS_LOCALE, "%,.0f", value)
+                : String.format(NUMBERS_LOCALE, "%,.1f", value);
     }
 
     private String buildWeeklySummary() {

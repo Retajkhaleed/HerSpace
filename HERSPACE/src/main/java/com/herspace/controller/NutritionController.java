@@ -59,6 +59,11 @@ public class NutritionController {
             new DecimalFormat("0.##",
                     DecimalFormatSymbols.getInstance(Locale.ENGLISH));
 
+    // Gives the Dashboard read access to the meals list.
+    public static List<Meal> getMeals() {
+        return meals;
+    }
+
     // Initializes the table, selected date and page events.
     @FXML
     private void initialize() {

@@ -2,23 +2,38 @@ package com.herspace.model;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 /**
  * Holds all the information displayed on the Dashboard.
  *
+ * The values are not stored here: they are calculated from the
+ * data of the other pages every time the Dashboard opens:
+ *   - Workouts page  -> workouts completed and today's workout
+ *   - Nutrition page -> calories eaten
+ *   - Goals page     -> the active goal and its progress
+ * Only water is kept here, because it is logged from the Dashboard.
+ *
  * Relationships between the model classes:
- *   DashboardData 1 ---- * DailyRecord     (the last 7 days)
- *   DashboardData 1 ---- 1 PlannedWorkout  (today's workout)
+ *   DashboardData 1 ---- * DailyRecord  (the last 7 days)
+ *   DashboardData 1 ---- 0..1 Workout   (today's workout)
+ *   DashboardData 1 ---- 0..1 Goal      (the active goal)
  *
  * One shared instance is kept for the whole application run,
- * so the values stay the same when the user leaves the
- * Dashboard and comes back to it.
+ * so the water entries stay when the user changes pages.
  */
 public class DashboardData {
 
@@ -28,44 +43,34 @@ public class DashboardData {
     // Largest amount of water accepted in a single entry (liters)
     public static final double MAX_WATER_PER_ENTRY = 3.0;
 
+    // Number of days shown in the weekly summary
+    private static final int DAYS = 7;
+
     private static DashboardData instance;
 
+    // One record per day, today is always the last one
     private final ObservableList<DailyRecord> weekRecords =
             FXCollections.observableArrayList();
 
-    private final PlannedWorkout todayWorkout;
+    // Water logged from the Dashboard, saved per day
+    private final Map<LocalDate, Double> waterByDay = new HashMap<>();
 
-    private final String goalTitle;
-    private final int goalTarget;
+    // Today's workout from the Workouts page (null when none is planned)
+    private final ObjectProperty<Workout> todayWorkout =
+            new SimpleObjectProperty<>();
+    private final BooleanProperty todayWorkoutDone =
+            new SimpleBooleanProperty(false);
+
+    // The goal shown on the Dashboard (null when there is no active goal)
+    private final ObjectProperty<Goal> activeGoal =
+            new SimpleObjectProperty<>();
+    private final DoubleProperty goalProgress =
+            new SimpleDoubleProperty(0);
 
     private final List<String> tips;
     private int currentTipIndex = 0;
 
     private DashboardData() {
-
-        // Sample data for the last 7 days (today is the last record).
-        // These can later be replaced by data from the other pages.
-        int[] calories = {1520, 1380, 1610, 1290, 1475, 1550, 1450};
-        double[] water = {2.1, 1.6, 2.4, 1.9, 2.0, 1.4, 1.8};
-        int[] workouts = {1, 0, 0, 1, 0, 0, 1};
-
-        LocalDate today = LocalDate.now();
-
-        // Build the 7 records with a stream instead of a loop
-        weekRecords.setAll(
-            IntStream.range(0, 7)
-                .mapToObj(i -> new DailyRecord(
-                        today.minusDays(6 - i),
-                        calories[i],
-                        water[i],
-                        workouts[i]))
-                .collect(Collectors.toList())
-        );
-
-        todayWorkout = new PlannedWorkout("Lower Body Workout", 30);
-
-        goalTitle = "Complete 10 workouts";
-        goalTarget = 10;
 
         tips = Arrays.asList(
             "Stay consistent! Small daily efforts lead to big results.",
@@ -84,6 +89,65 @@ public class DashboardData {
         return instance;
     }
 
+    // ===== Reading the data of the other pages =====
+
+    /**
+     * Recalculates every Dashboard value from the lists of the
+     * Workouts, Nutrition and Goals pages.
+     */
+    public void refresh(List<Workout> workouts, List<Meal> meals,
+                        List<Goal> goals) {
+
+        LocalDate today = LocalDate.now();
+
+        // Create the 7 day records the first time (or when the day changes)
+        if (weekRecords.isEmpty() || !getToday().getDate().equals(today)) {
+            weekRecords.setAll(
+                IntStream.range(0, DAYS)
+                    .mapToObj(i -> new DailyRecord(
+                            today.minusDays(DAYS - 1 - i), 0, 0, 0))
+                    .collect(Collectors.toList())
+            );
+        }
+
+        // Fill each day with the real values
+        weekRecords.forEach(record -> {
+
+            LocalDate day = record.getDate();
+
+            double calories = meals.stream()
+                    .filter(m -> day.equals(m.getDate()))
+                    .collect(Collectors.summingDouble(Meal::getCalories));
+
+            long completed = workouts.stream()
+                    .filter(w -> w.isCompleted() && day.equals(w.getDate()))
+                    .count();
+
+            record.setCalories((int) Math.round(calories));
+            record.setWorkoutsCompleted((int) completed);
+            record.setWaterLiters(waterByDay.getOrDefault(day, 0.0));
+        });
+
+        // Today's workout: a workout that is not done yet comes first
+        Workout workout = workouts.stream()
+                .filter(w -> today.equals(w.getDate()))
+                .sorted(Comparator.comparing(Workout::isCompleted))
+                .findFirst()
+                .orElse(null);
+
+        todayWorkout.set(workout);
+        todayWorkoutDone.set(workout != null && workout.isCompleted());
+
+        // Active goal: the unfinished goal with the closest deadline
+        Goal goal = goals.stream()
+                .filter(g -> !g.isCompleted())
+                .min(Comparator.comparing(Goal::getDeadline))
+                .orElse(null);
+
+        activeGoal.set(goal);
+        goalProgress.set(goal == null ? 0 : goal.getProgress());
+    }
+
     // ===== Basic getters =====
 
     public ObservableList<DailyRecord> getWeekRecords() {
@@ -95,16 +159,20 @@ public class DashboardData {
         return weekRecords.get(weekRecords.size() - 1);
     }
 
-    public PlannedWorkout getTodayWorkout() {
+    public ObjectProperty<Workout> todayWorkoutProperty() {
         return todayWorkout;
     }
 
-    public String getGoalTitle() {
-        return goalTitle;
+    public BooleanProperty todayWorkoutDoneProperty() {
+        return todayWorkoutDone;
     }
 
-    public int getGoalTarget() {
-        return goalTarget;
+    public ObjectProperty<Goal> activeGoalProperty() {
+        return activeGoal;
+    }
+
+    public DoubleProperty goalProgressProperty() {
+        return goalProgress;
     }
 
     // ===== Actions =====
@@ -122,20 +190,25 @@ public class DashboardData {
         }
 
         DailyRecord today = getToday();
-        today.setWaterLiters(today.getWaterLiters() + liters);
+        double total = today.getWaterLiters() + liters;
+
+        waterByDay.put(today.getDate(), total);
+        today.setWaterLiters(total);
     }
 
-    // Marks today's workout as done and counts it once
+    /**
+     * Marks today's workout as completed. The same Workout object is
+     * shown on the Workouts page, so it shows "Completed" there too.
+     */
     public void completeTodayWorkout() {
 
-        if (todayWorkout.isCompleted()) {
+        Workout workout = todayWorkout.get();
+
+        if (workout == null || workout.isCompleted()) {
             return;
         }
 
-        todayWorkout.setCompleted(true);
-
-        DailyRecord today = getToday();
-        today.setWorkoutsCompleted(today.getWorkoutsCompleted() + 1);
+        workout.setCompleted(true);
     }
 
     // Moves to the next tip and returns it
@@ -156,9 +229,10 @@ public class DashboardData {
                 .collect(Collectors.summingInt(DailyRecord::getWorkoutsCompleted));
     }
 
-    // Average calories per day in the last 7 days
+    // Average calories per day, counting only the days with meals
     public double getAverageCalories() {
         return weekRecords.stream()
+                .filter(r -> r.getCalories() > 0)
                 .collect(Collectors.averagingInt(DailyRecord::getCalories));
     }
 
@@ -177,10 +251,5 @@ public class DashboardData {
                         Collectors.counting()));
 
         return split.get(true);
-    }
-
-    // Goal progress from 0.0 to 1.0
-    public double getGoalProgress() {
-        return Math.min(1.0, (double) getWeeklyWorkouts() / goalTarget);
     }
 }
