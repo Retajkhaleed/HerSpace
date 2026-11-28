@@ -1,114 +1,116 @@
 
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox xmlns="http://javafx.com/javafx/21"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.herspace.controller.WorkoutsController"
-      prefWidth="850"
-      prefHeight="600"
-      spacing="25"
-      styleClass="main-background">
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.herspace.controller.WorkoutsController"
+            stylesheets="@../css/style.css"
+            prefWidth="1000"
+            prefHeight="650"
+            styleClass="main-background">
 
-    <padding>
-        <Insets top="30" right="30"
-                bottom="20" left="30"/>
-    </padding>
+    <!-- Page Header -->
+    <top>
 
-    <!-- Header -->
+        <VBox spacing="8"
+              styleClass="content-area">
 
-    <HBox alignment="CENTER_LEFT" spacing="20">
+            <HBox alignment="CENTER_LEFT">
 
-        <VBox spacing="5">
+                <VBox spacing="5"
+                      HBox.hgrow="ALWAYS">
 
-            <Label text="Workouts"
-                   styleClass="page-title"/>
+                    <Label text="Workouts"
+                           styleClass="page-title"/>
 
-            <Label text="Add and track your workouts"
-                   styleClass="page-subtitle"/>
+                    <Label text="Add and track your workouts"
+                           styleClass="page-subtitle"/>
+
+                </VBox>
+
+                <Button fx:id="addWorkoutButton"
+                        text="+ Add Workout"
+                        styleClass="primary-button"
+                        onAction="#handleAddWorkout"/>
+
+            </HBox>
 
         </VBox>
 
-        <Region HBox.hgrow="ALWAYS"/>
-
-        <Button fx:id="addWorkoutButton"
-                text="+ Add Workout"
-                prefWidth="150"
-                prefHeight="45"
-                styleClass="primary-button"
-                onAction="#handleAddWorkout"/>
-
-    </HBox>
+    </top>
 
     <!-- Workout Table -->
+    <center>
 
-    <TableView fx:id="workoutTable"
-               VBox.vgrow="ALWAYS">
+        <VBox spacing="15"
+              styleClass="content-area">
 
-        <columns>
+            <TableView fx:id="workoutTable"
+                       VBox.vgrow="ALWAYS"
+                       prefHeight="400">
 
-            <TableColumn fx:id="nameColumn"
-                         text="Name"
-                         prefWidth="170"/>
+                <columns>
 
-            <TableColumn fx:id="typeColumn"
-                         text="Type"
-                         prefWidth="130"/>
+                    <TableColumn fx:id="nameColumn"
+                                 text="Name"
+                                 prefWidth="220"/>
 
-            <TableColumn fx:id="durationColumn"
-                         text="Duration (min)"
-                         prefWidth="140"/>
+                    <TableColumn fx:id="typeColumn"
+                                 text="Type"
+                                 prefWidth="160"/>
 
-            <TableColumn fx:id="dateColumn"
-                         text="Date"
-                         prefWidth="150"/>
+                    <TableColumn fx:id="durationColumn"
+                                 text="Duration (min)"
+                                 prefWidth="150"/>
 
-            <TableColumn fx:id="statusColumn"
-                         text="Status"
-                         prefWidth="130"/>
+                    <TableColumn fx:id="dateColumn"
+                                 text="Date"
+                                 prefWidth="180"/>
 
-        </columns>
+                    <TableColumn fx:id="statusColumn"
+                                 text="Status"
+                                 prefWidth="150"/>
 
-        <placeholder>
-            <Label text="No workouts added yet."
-                   styleClass="secondary-text"/>
-        </placeholder>
+                </columns>
 
-    </TableView>
+                <placeholder>
+
+                    <Label text="No workouts added yet."
+                           styleClass="secondary-text"/>
+
+                </placeholder>
+
+            </TableView>
+
+        </VBox>
+
+    </center>
 
     <!-- Action Buttons -->
+    <bottom>
 
-    <HBox alignment="CENTER_RIGHT" spacing="12">
+        <HBox alignment="CENTER_RIGHT"
+              spacing="12"
+              styleClass="content-area">
 
-        <Button fx:id="completeButton"
-                text="Complete"
-                styleClass="primary-button"
-                onAction="#handleCompleteWorkout"/>
+            <Button text="Complete"
+                    styleClass="primary-button"
+                    onAction="#handleCompleteWorkout"/>
 
-        <Button fx:id="editButton"
-                text="Edit"
-                styleClass="secondary-button"
-                onAction="#handleEditWorkout"/>
+            <Button text="Edit"
+                    styleClass="secondary-button"
+                    onAction="#handleEditWorkout"/>
 
-        <Button fx:id="deleteButton"
-                text="Delete"
-                styleClass="danger-button"
-                onAction="#handleDeleteWorkout"/>
+            <Button text="Delete"
+                    styleClass="danger-button"
+                    onAction="#handleDeleteWorkout"/>
 
-    </HBox>
+        </HBox>
 
-    <!-- Decorative Wave -->
+    </bottom>
 
-    <ImageView fitWidth="780"
-               fitHeight="65"
-               preserveRatio="false">
-
-        <image>
-            <Image url="@../images/wave.png"/>
-        </image>
-
-    </ImageView>
-
-</VBox>
+</BorderPane>
