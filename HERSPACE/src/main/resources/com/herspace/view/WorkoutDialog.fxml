@@ -1,0 +1,115 @@
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.herspace.controller.WorkoutDialogController"
+      stylesheets="@../css/style.css"
+      spacing="20"
+      prefWidth="520"
+      prefHeight="390"
+      styleClass="workout-dialog">
+
+    <padding>
+        <Insets top="20" right="25" bottom="20" left="25"/>
+    </padding>
+
+    <!-- Dialog Header -->
+    <HBox alignment="CENTER_LEFT"
+          styleClass="dialog-header">
+
+        <Label fx:id="dialogTitle"
+               text="Add Workout"
+               styleClass="page-title"/>
+    </HBox>
+
+    <!-- Dialog Content -->
+    <HBox spacing="20" alignment="CENTER">
+
+        <!-- Workout Illustration -->
+        <VBox alignment="CENTER"
+              prefWidth="125"
+              styleClass="dialog-illustration">
+
+            <ImageView fitWidth="100"
+                       fitHeight="100"
+                       preserveRatio="true">
+                <image>
+                    <Image url="@../images/workouts.png"/>
+                </image>
+            </ImageView>
+
+            <ImageView fitWidth="65"
+                       fitHeight="65"
+                       preserveRatio="true">
+                <image>
+                    <Image url="@../images/Flower.png"/>
+                </image>
+            </ImageView>
+        </VBox>
+
+        <!-- Input Fields -->
+        <GridPane hgap="12" vgap="18"
+                  alignment="CENTER">
+
+            <Label text="Workout Name:"
+                   GridPane.rowIndex="0"
+                   GridPane.columnIndex="0"/>
+
+            <TextField fx:id="nameField"
+                       promptText="Enter workout name"
+                       prefWidth="220"
+                       GridPane.rowIndex="0"
+                       GridPane.columnIndex="1"/>
+
+            <Label text="Workout Type:"
+                   GridPane.rowIndex="1"
+                   GridPane.columnIndex="0"/>
+
+            <ComboBox fx:id="typeBox"
+                      promptText="Select type"
+                      prefWidth="220"
+                      GridPane.rowIndex="1"
+                      GridPane.columnIndex="1"/>
+
+            <Label text="Duration:"
+                   GridPane.rowIndex="2"
+                   GridPane.columnIndex="0"/>
+
+            <Spinner fx:id="durationSpinner"
+                     editable="true"
+                     prefWidth="220"
+                     GridPane.rowIndex="2"
+                     GridPane.columnIndex="1"/>
+
+            <Label text="Date:"
+                   GridPane.rowIndex="3"
+                   GridPane.columnIndex="0"/>
+
+            <DatePicker fx:id="datePicker"
+                        prefWidth="220"
+                        GridPane.rowIndex="3"
+                        GridPane.columnIndex="1"/>
+
+        </GridPane>
+    </HBox>
+
+    <!-- Dialog Buttons -->
+    <HBox alignment="CENTER" spacing="15">
+
+        <Button text="Cancel"
+                prefWidth="120"
+                onAction="#handleCancel"
+                styleClass="secondary-button"/>
+
+        <Button fx:id="saveButton"
+                text="Add Workout"
+                prefWidth="140"
+                onAction="#handleSave"
+                styleClass="primary-button"/>
+    </HBox>
+
+</VBox>

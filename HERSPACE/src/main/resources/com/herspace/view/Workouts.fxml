@@ -1,16 +1,116 @@
-<?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
 
-<!-- Workouts page layout -->
-<StackPane xmlns="http://javafx.com/javafx/13"
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.herspace.controller.WorkoutsController"
-           styleClass="main-background">
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
 
-    <!-- Temporary page title for navigation testing -->
-    <Label text="Workouts"
-           styleClass="page-title"/>
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.herspace.controller.WorkoutsController"
+            stylesheets="@../css/style.css"
+            prefWidth="1000"
+            prefHeight="650"
+            styleClass="main-background">
 
-</StackPane>
+    <!-- Page Header -->
+    <top>
+
+        <VBox spacing="8"
+              styleClass="content-area">
+
+            <HBox alignment="CENTER_LEFT">
+
+                <VBox spacing="5"
+                      HBox.hgrow="ALWAYS">
+
+                    <Label text="Workouts"
+                           styleClass="page-title"/>
+
+                    <Label text="Add and track your workouts"
+                           styleClass="page-subtitle"/>
+
+                </VBox>
+
+                <Button fx:id="addWorkoutButton"
+                        text="+ Add Workout"
+                        styleClass="primary-button"
+                        onAction="#handleAddWorkout"/>
+
+            </HBox>
+
+        </VBox>
+
+    </top>
+
+    <!-- Workout Table -->
+    <center>
+
+        <VBox spacing="15"
+              styleClass="content-area">
+
+            <TableView fx:id="workoutTable"
+                       VBox.vgrow="ALWAYS"
+                       prefHeight="400">
+
+                <columns>
+
+                    <TableColumn fx:id="nameColumn"
+                                 text="Name"
+                                 prefWidth="220"/>
+
+                    <TableColumn fx:id="typeColumn"
+                                 text="Type"
+                                 prefWidth="160"/>
+
+                    <TableColumn fx:id="durationColumn"
+                                 text="Duration (min)"
+                                 prefWidth="150"/>
+
+                    <TableColumn fx:id="dateColumn"
+                                 text="Date"
+                                 prefWidth="180"/>
+
+                    <TableColumn fx:id="statusColumn"
+                                 text="Status"
+                                 prefWidth="150"/>
+
+                </columns>
+
+                <placeholder>
+
+                    <Label text="No workouts added yet."
+                           styleClass="secondary-text"/>
+
+                </placeholder>
+
+            </TableView>
+
+        </VBox>
+
+    </center>
+
+    <!-- Action Buttons -->
+    <bottom>
+
+        <HBox alignment="CENTER_RIGHT"
+              spacing="12"
+              styleClass="content-area">
+
+            <Button text="Complete"
+                    styleClass="primary-button"
+                    onAction="#handleCompleteWorkout"/>
+
+            <Button text="Edit"
+                    styleClass="secondary-button"
+                    onAction="#handleEditWorkout"/>
+
+            <Button text="Delete"
+                    styleClass="danger-button"
+                    onAction="#handleDeleteWorkout"/>
+
+        </HBox>
+
+    </bottom>
+
+</BorderPane>
